@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>City Night Far Only - Sync Beacons v2</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  .viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+  }
+  .track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    height: 100vh;
+    will-change: transform;
+    animation: scroll-far-loop 240s linear infinite;
+  }
+  @keyframes scroll-far-loop {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(calc(-100% / 3), 0, 0);
+    }
+  }
+  .tile {
+    position: relative;
+    flex: 0 0 auto;
+    height: 100vh;
+    isolation: isolate;
+  }
+  .far-img {
+    display: block;
+    height: 100vh;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .beacon-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .beacon {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .beacon-pulse {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    will-change: opacity;
+    animation-name: aviation-beacon;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+  }
+  @keyframes aviation-beacon {
+    0% {
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+    }
+    18% {
+      opacity: 1;
+      animation-timing-function: linear;
+    }
+    32% {
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+    }
+    56% {
+      opacity: 0;
+      animation-timing-function: linear;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .beacon-glow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--glow) * 2);
+    height: calc(var(--glow) * 2);
+    margin-left: calc(var(--glow) * -1);
+    margin-top: calc(var(--glow) * -1);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 36, 20, 0.90) 0%,
+      rgba(255, 18, 12, 0.44) 36%,
+      rgba(205, 0, 0, 0.14) 68%,
+      rgba(160, 0, 0, 0) 100%
+    );
+  }
+  .beacon-core {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--core);
+    height: var(--core);
+    margin-left: calc(var(--core) * -0.5);
+    margin-top: calc(var(--core) * -0.5);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 240, 230, 1) 0%,
+      rgba(255, 58, 36, 0.98) 48%,
+      rgba(235, 12, 8, 0) 100%
+    );
+  }
+</style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="track">
+      <div class="tile">
+        <img class="far-img" src="assets/city_night_far.jpg" alt="" decoding="sync" draggable="false" />
+        <div class="beacon-layer" aria-hidden="true">
+        <span class="beacon" data-building="bldg_center_left_tall" style="left:49.2358%;top:30.7031%;opacity:1.0;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.8s;animation-delay:-0.7000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:86.5721%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:87.1543%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.3712%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:61.0262%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:59.4978%;top:45.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.6623%;top:45.2344%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:33.9844%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:15.1747%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:90.8661%;top:70.0781%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:93.4862%;top:69.7656%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_center" style="left:51.9287%;top:69.1406%;opacity:0.5;--core:3.5px;--glow:8.0px;"><span class="beacon-pulse" style="animation-duration:3.1s;animation-delay:-1.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:82.9330%;top:44.9219%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:83.4425%;top:45.0781%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        </div>
+      </div>
+      <div class="tile">
+        <img class="far-img" src="assets/city_night_far.jpg" alt="" decoding="sync" draggable="false" />
+        <div class="beacon-layer" aria-hidden="true">
+        <span class="beacon" data-building="bldg_center_left_tall" style="left:49.2358%;top:30.7031%;opacity:1.0;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.8s;animation-delay:-0.7000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:86.5721%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:87.1543%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.3712%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:61.0262%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:59.4978%;top:45.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.6623%;top:45.2344%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:33.9844%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:15.1747%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:90.8661%;top:70.0781%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:93.4862%;top:69.7656%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_center" style="left:51.9287%;top:69.1406%;opacity:0.5;--core:3.5px;--glow:8.0px;"><span class="beacon-pulse" style="animation-duration:3.1s;animation-delay:-1.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:82.9330%;top:44.9219%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:83.4425%;top:45.0781%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        </div>
+      </div>
+      <div class="tile">
+        <img class="far-img" src="assets/city_night_far.jpg" alt="" decoding="sync" draggable="false" />
+        <div class="beacon-layer" aria-hidden="true">
+        <span class="beacon" data-building="bldg_center_left_tall" style="left:49.2358%;top:30.7031%;opacity:1.0;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.8s;animation-delay:-0.7000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:86.5721%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_twin_tall" style="left:87.1543%;top:31.3281%;opacity:0.95;--core:5.5px;--glow:18.0px;"><span class="beacon-pulse" style="animation-duration:2.6s;animation-delay:-2.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.3712%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:61.0262%;top:35.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:59.4978%;top:45.5469%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_center_twin" style="left:60.6623%;top:45.2344%;opacity:0.78;--core:4.5px;--glow:13.0px;"><span class="beacon-pulse" style="animation-duration:3.2s;animation-delay:-1.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:33.9844%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:15.1747%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_left_tower" style="left:14.7380%;top:40.8594%;opacity:0.72;--core:4.2px;--glow:12.0px;"><span class="beacon-pulse" style="animation-duration:3.0s;animation-delay:-0.0000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:90.8661%;top:70.0781%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_right" style="left:93.4862%;top:69.7656%;opacity:0.62;--core:4.0px;--glow:10.0px;"><span class="beacon-pulse" style="animation-duration:2.9s;animation-delay:-1.8000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_front_center" style="left:51.9287%;top:69.1406%;opacity:0.5;--core:3.5px;--glow:8.0px;"><span class="beacon-pulse" style="animation-duration:3.1s;animation-delay:-1.1000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:82.9330%;top:44.9219%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        <span class="beacon" data-building="bldg_right_mid" style="left:83.4425%;top:45.0781%;opacity:0.45;--core:3.2px;--glow:7.0px;"><span class="beacon-pulse" style="animation-duration:3.4s;animation-delay:-0.4000s;"><span class="beacon-glow"></span><span class="beacon-core"></span></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
