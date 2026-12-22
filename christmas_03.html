@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas 03 - Golden Window</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #140b05;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  let bokehs = [];
+  let ornaments = [];
+  let goldFlakes = [];
+  let starDots = [];
+  let trailStars = [];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function init() {
+    const rand = mulberry32(20261226);
+
+    // 暖色の室内ボケ背景
+    bokehs = [];
+    const bCols = [
+      [255, 205, 115],
+      [235, 150, 65],
+      [200, 65, 45],
+      [255, 232, 168],
+      [115, 165, 90]
+    ];
+    for (let i = 0; i < 36; i++) {
+      bokehs.push({
+        x: rand(),
+        y: rand(),
+        r: 0.035 + rand() * 0.095,
+        phase: rand() * Math.PI * 2,
+        speed: 0.4 + rand() * 0.9,
+        col: bCols[i % bCols.length]
+      });
+    }
+
+    // 上部吊り下げゴールドオーナメント（8種）
+    ornaments = [
+      { x: 0.07, len: 0.30, r: 0.046, type: 'stars',   phase: 0.3 },
+      { x: 0.18, len: 0.21, r: 0.038, type: 'onion',   phase: 1.4 },
+      { x: 0.30, len: 0.26, r: 0.042, type: 'flake',   phase: 2.2 },
+      { x: 0.43, len: 0.32, r: 0.040, type: 'tree',    phase: 0.9 },
+      { x: 0.54, len: 0.20, r: 0.036, type: 'ring',    phase: 2.8 },
+      { x: 0.66, len: 0.29, r: 0.042, type: 'stripes', phase: 1.7 },
+      { x: 0.79, len: 0.20, r: 0.040, type: 'diamond', phase: 0.5 },
+      { x: 0.92, len: 0.27, r: 0.044, type: 'burst',   phase: 2.1 }
+    ];
+
+    // 周囲〜下部のゴールド雪の結晶（タイトルとソリ周りを避けて配置）
+    goldFlakes = [];
+    const presetFlakes = [
+      { x: 0.06, y: 0.62, r: 0.030, style: 0 },
+      { x: 0.13, y: 0.78, r: 0.042, style: 2 },
+      { x: 0.08, y: 0.91, r: 0.032, style: 1 },
+      { x: 0.21, y: 0.50, r: 0.028, style: 2 },
+      { x: 0.23, y: 0.87, r: 0.026, style: 0 },
+      { x: 0.31, y: 0.72, r: 0.028, style: 1 },
+      { x: 0.35, y: 0.90, r: 0.040, style: 2 },
+      { x: 0.49, y: 0.91, r: 0.024, style: 0 },
+      { x: 0.68, y: 0.89, r: 0.042, style: 2 },
+      { x: 0.77, y: 0.74, r: 0.028, style: 1 },
+      { x: 0.84, y: 0.86, r: 0.038, style: 0 },
+      { x: 0.90, y: 0.66, r: 0.032, style: 2 },
+      { x: 0.93, y: 0.90, r: 0.028, style: 1 },
+      { x: 0.88, y: 0.47, r: 0.025, style: 0 },
+      { x: 0.73, y: 0.42, r: 0.022, style: 1 },
+      { x: 0.14, y: 0.43, r: 0.020, style: 0 }
+    ];
+    for (const pf of presetFlakes) {
+      goldFlakes.push({
+        x: pf.x,
+        y: pf.y,
+        r: pf.r,
+        style: pf.style,
+        rot: rand() * Math.PI * 2,
+        rotSpeed: (rand() > 0.5 ? 1 : -1) * (0.06 + rand() * 0.14),
+        phase: rand() * Math.PI * 2,
+        twSpeed: 0.9 + rand() * 1.4
+      });
+    }
+
+    // 散りばめられた星・キラメキ・ドット
+    starDots = [];
+    for (let i = 0; i < 85; i++) {
+      starDots.push({
+        x: rand(),
+        y: 0.06 + rand() * 0.90,
+        r: 0.003 + rand() * 0.009,
+        kind: i % 5 === 0 ? 'spark4' : (i % 4 === 0 ? 'star5' : 'dot'),
+        phase: rand() * Math.PI * 2,
+        speed: 1.0 + rand() * 2.4
+      });
+    }
+
+    // ソリ後方へ流れる星の軌跡
+    trailStars = [];
+    for (let i = 0; i < 24; i++) {
+      trailStars.push({
+        t: rand(),
+        speed: 0.14 + rand() * 0.14,
+        offsetY: (rand() - 0.5) * 0.06,
+        r: 0.005 + rand() * 0.011,
+        kind: rand() > 0.45 ? 'star5' : 'spark4'
+      });
+    }
+  }
+
+  function createGoldGrad(x0, y0, x1, y1) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0.0, '#fff3c4');
+    g.addColorStop(0.35, '#f2cd74');
+    g.addColorStop(0.7, '#d49d3a');
+    g.addColorStop(1.0, '#ffe8a3');
+    return g;
+  }
+
+  function drawBackground(time) {
+    // 暖炉・ツリーのある暗い室内をイメージした暖色グラデーション
+    const bg = ctx.createRadialGradient(W * 0.52, H * 0.48, H * 0.06, W * 0.5, H * 0.5, W * 0.72);
+    bg.addColorStop(0.0, '#3a220e');
+    bg.addColorStop(0.45, '#211208');
+    bg.addColorStop(1.0, '#0c0704');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 暖色の柔らかい玉ボケ
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of bokehs) {
+      const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * b.speed + b.phase));
+      const px = b.x * W;
+      const py = b.y * H;
+      const rad = b.r * H;
+      const [r, g, bl] = b.col;
+      const gr = ctx.createRadialGradient(px, py, rad * 0.1, px, py, rad);
+      gr.addColorStop(0, `rgba(${r},${g},${bl},${0.11 * pulse})`);
+      gr.addColorStop(0.7, `rgba(${r},${g},${bl},${0.06 * pulse})`);
+      gr.addColorStop(1, `rgba(${r},${g},${bl},0)`);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 上下の控えめな額縁ライン（ウィンドウ装飾感）
+    const frameH = Math.max(4, H * 0.012);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(0, 0, W, frameH);
+    ctx.fillRect(0, H - frameH, W, frameH);
+  }
+
+  function drawStar5(x, y, outerR, innerR, rot = -Math.PI / 2) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = rot + (i * Math.PI) / 5;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawSpark4(x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.closePath();
+  }
+
+  function drawSnowflake(x, y, radius, style, rot, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    const gold = createGoldGrad(-radius, -radius, radius, radius);
+    ctx.strokeStyle = gold;
+    ctx.fillStyle = gold;
+    ctx.shadowColor = 'rgba(255, 200, 90, 0.45)';
+    ctx.shadowBlur = radius * 0.35;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const lw = Math.max(1.1, radius * 0.095);
+    ctx.lineWidth = lw;
+
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -radius);
+      ctx.stroke();
+
+      if (style === 0) {
+        for (const f of [0.42, 0.72]) {
+          const by = -radius * f;
+          const bl = radius * (0.34 - f * 0.1);
+          ctx.beginPath();
+          ctx.moveTo(-bl * 0.75, by - bl * 0.65);
+          ctx.lineTo(0, by);
+          ctx.lineTo(bl * 0.75, by - bl * 0.65);
+          ctx.stroke();
+        }
+      } else if (style === 1) {
+        const b2 = -radius * 0.62;
+        const bl = radius * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(-bl * 0.7, b2 - bl * 0.7);
+        ctx.lineTo(0, b2);
+        ctx.lineTo(bl * 0.7, b2 - bl * 0.7);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -radius, lw * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        for (const f of [0.36, 0.62, 0.82]) {
+          const by = -radius * f;
+          const bl = radius * (0.32 - f * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(-bl * 0.8, by - bl * 0.55);
+          ctx.lineTo(0, by);
+          ctx.lineTo(bl * 0.8, by - bl * 0.55);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 中心の六角リング
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * radius * 0.24;
+      const py = Math.sin(a) * radius * 0.24;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.lineWidth = lw * 0.85;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawOrnaments(time) {
+    ctx.save();
+    for (const o of ornaments) {
+      const sway = Math.sin(time * 0.95 + o.phase) * W * 0.004;
+      const topX = o.x * W;
+      const cx = topX + sway;
+      const r = o.r * H;
+      const cy = o.len * H;
+      const gold = createGoldGrad(cx - r, cy - r, cx + r, cy + r);
+
+      ctx.strokeStyle = gold;
+      ctx.fillStyle = gold;
+      ctx.shadowColor = 'rgba(255, 200, 90, 0.42)';
+      ctx.shadowBlur = r * 0.35;
+
+      // 吊り紐
+      ctx.lineWidth = Math.max(1.2, H * 0.0024);
+      ctx.beginPath();
+      ctx.moveTo(topX, 0);
+      ctx.lineTo(cx, cy - r * 1.15);
+      ctx.stroke();
+
+      // 紐途中の小さな丸飾り
+      ctx.beginPath();
+      ctx.arc(topX + sway * 0.5, (cy - r * 1.15) * 0.5, Math.max(2, r * 0.07), 0, Math.PI * 2);
+      ctx.fill();
+
+      // リボン飾り
+      const ry = cy - r * 1.24;
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.24, ry, r * 0.22, r * 0.11, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(cx + r * 0.24, ry, r * 0.22, r * 0.11, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // キャップ
+      ctx.fillRect(cx - r * 0.14, cy - r * 1.12, r * 0.28, r * 0.15);
+
+      // オーナメント本体（透かしゴールド線画）
+      ctx.lineWidth = Math.max(1.6, r * 0.075);
+      if (o.type === 'onion') {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.bezierCurveTo(cx + r * 1.15, cy - r * 0.45, cx + r * 1.05, cy + r * 0.65, cx, cy + r * 1.05);
+        ctx.bezierCurveTo(cx - r * 1.05, cy + r * 0.65, cx - r * 1.15, cy - r * 0.45, cx, cy - r);
+        ctx.closePath();
+        ctx.stroke();
+
+        // 横帯装飾
+        ctx.lineWidth = Math.max(1.2, r * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.78, cy - r * 0.15);
+        ctx.lineTo(cx + r * 0.78, cy - r * 0.15);
+        ctx.moveTo(cx - r * 0.75, cy + r * 0.18);
+        ctx.lineTo(cx + r * 0.75, cy + r * 0.18);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (o.type === 'stars') {
+          drawStar5(cx - r * 0.34, cy - r * 0.15, r * 0.25, r * 0.11);
+          ctx.fill();
+          drawStar5(cx + r * 0.32, cy + r * 0.22, r * 0.28, r * 0.12);
+          ctx.fill();
+          drawStar5(cx + r * 0.18, cy - r * 0.42, r * 0.16, r * 0.07);
+          ctx.fill();
+        } else if (o.type === 'flake') {
+          drawSnowflake(cx, cy, r * 0.74, 0, time * 0.15 + o.phase, 0.95);
+        } else if (o.type === 'tree') {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r * 0.58);
+          ctx.lineTo(cx - r * 0.38, cy - r * 0.05);
+          ctx.lineTo(cx - r * 0.18, cy - r * 0.05);
+          ctx.lineTo(cx - r * 0.48, cy + r * 0.42);
+          ctx.lineTo(cx + r * 0.48, cy + r * 0.42);
+          ctx.lineTo(cx + r * 0.18, cy - r * 0.05);
+          ctx.lineTo(cx + r * 0.38, cy - r * 0.05);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(cx - r * 0.09, cy + r * 0.42, r * 0.18, r * 0.18);
+        } else if (o.type === 'ring') {
+          ctx.lineWidth = Math.max(1.2, r * 0.055);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+          drawSpark4(cx, cy, r * 0.42);
+          ctx.fill();
+        } else if (o.type === 'stripes') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.lineWidth = Math.max(1.3, r * 0.06);
+          for (const dy of [-0.38, 0.0, 0.38]) {
+            ctx.beginPath();
+            ctx.moveTo(cx - r, cy + r * dy);
+            ctx.lineTo(cx + r, cy + r * dy);
+            ctx.stroke();
+          }
+          for (let k = -2; k <= 2; k++) {
+            ctx.beginPath();
+            ctx.arc(cx + k * r * 0.36, cy - r * 0.19, r * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (o.type === 'diamond') {
+          for (let k = -2; k <= 2; k++) {
+            const dx = cx + k * r * 0.34;
+            ctx.beginPath();
+            ctx.moveTo(dx, cy - r * 0.24);
+            ctx.lineTo(dx + r * 0.14, cy);
+            ctx.lineTo(dx, cy + r * 0.24);
+            ctx.lineTo(dx - r * 0.14, cy);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.lineWidth = Math.max(1.1, r * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.85, cy - r * 0.38);
+          ctx.lineTo(cx + r * 0.85, cy - r * 0.38);
+          ctx.moveTo(cx - r * 0.85, cy + r * 0.38);
+          ctx.lineTo(cx + r * 0.85, cy + r * 0.38);
+          ctx.stroke();
+        } else {
+          // burst
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * r * 0.18, cy + Math.sin(a) * r * 0.18);
+            ctx.lineTo(cx + Math.cos(a) * r * 0.65, cy + Math.sin(a) * r * 0.65);
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // 左向きに駆けるトナカイのゴールドシルエット
+  function drawReindeer(x, y, s, gallopPhase) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    const lift = Math.sin(gallopPhase) * 0.06;
+    ctx.rotate(lift);
+
+    // 胴体〜首〜頭
+    ctx.beginPath();
+    ctx.moveTo(-26, -8); // 胸
+    ctx.quadraticCurveTo(-8, -14, 18, -10); // 背中
+    ctx.quadraticCurveTo(30, -8, 34, 2); // 腰
+    ctx.quadraticCurveTo(38, 1, 41, -3); // 尻尾
+    ctx.quadraticCurveTo(37, 6, 31, 9);
+    ctx.quadraticCurveTo(14, 14, -12, 11); // 腹
+    ctx.quadraticCurveTo(-24, 9, -29, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 首と頭部
+    ctx.beginPath();
+    ctx.moveTo(-22, -6);
+    ctx.quadraticCurveTo(-28, -22, -35, -31);
+    ctx.lineTo(-46, -28); // 鼻先
+    ctx.quadraticCurveTo(-48, -24, -43, -22);
+    ctx.lineTo(-33, -20);
+    ctx.quadraticCurveTo(-26, -12, -16, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // 耳
+    ctx.beginPath();
+    ctx.ellipse(-32, -32, 4.5, 2.2, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 角（アントラー）
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-34, -31);
+    ctx.quadraticCurveTo(-30, -45, -20, -49);
+    ctx.moveTo(-30, -40);
+    ctx.lineTo(-36, -48);
+    ctx.moveTo(-26, -44);
+    ctx.lineTo(-24, -52);
+    ctx.stroke();
+
+    // 前脚（前へ伸ばす躍動ポーズ）
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(-20, 4);
+    ctx.quadraticCurveTo(-32, 12, -44, 16);
+    ctx.moveTo(-16, 6);
+    ctx.quadraticCurveTo(-24, 18, -32, 26);
+    // 後脚（後ろへ蹴るポーズ）
+    ctx.moveTo(22, 6);
+    ctx.quadraticCurveTo(34, 14, 46, 22);
+    ctx.moveTo(26, 4);
+    ctx.quadraticCurveTo(38, 10, 48, 13);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // サンタ＆ソリのゴールドシルエット
+  function drawSantaSleigh(x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+
+    // ソリのランナー（下部の曲線脚）
+    ctx.lineWidth = 3.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-58, 14);
+    ctx.quadraticCurveTo(-66, 26, -46, 28);
+    ctx.lineTo(44, 28);
+    ctx.quadraticCurveTo(58, 28, 60, 18);
+    ctx.stroke();
+
+    // ランナー支柱
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(-32, 16); ctx.lineTo(-32, 28);
+    ctx.moveTo(24, 16);  ctx.lineTo(24, 28);
+    ctx.stroke();
+
+    // ソリ本体
+    ctx.beginPath();
+    ctx.moveTo(-50, -8);
+    ctx.quadraticCurveTo(-48, 18, -24, 18);
+    ctx.lineTo(36, 18);
+    ctx.quadraticCurveTo(54, 18, 54, -10);
+    ctx.quadraticCurveTo(44, -18, 36, -6);
+    ctx.quadraticCurveTo(28, 4, 8, 4);
+    ctx.lineTo(-26, 2);
+    ctx.quadraticCurveTo(-40, -14, -50, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // ソリ側面の小さな星くり抜きアクセント
+    ctx.save();
+    ctx.fillStyle = '#241409';
+    drawStar5(-14, 10, 4.2, 1.8); ctx.fill();
+    drawStar5(2, 10, 4.2, 1.8);   ctx.fill();
+    drawStar5(18, 10, 4.2, 1.8);  ctx.fill();
+    ctx.restore();
+
+    // プレゼント袋（ソリ後方）
+    ctx.beginPath();
+    ctx.arc(28, -12, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // サンタ本体（左向き）
+    ctx.beginPath();
+    ctx.arc(-6, -12, 14, 0, Math.PI * 2); // 胴
+    ctx.arc(-10, -28, 8.5, 0, Math.PI * 2); // 頭
+    ctx.fill();
+
+    // サンタ帽子とポンポン
+    ctx.beginPath();
+    ctx.moveTo(-18, -32);
+    ctx.quadraticCurveTo(-10, -45, 6, -38);
+    ctx.lineTo(-3, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(8, -37, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 手綱を握る腕
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -16);
+    ctx.lineTo(-30, -18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSantaTeam(time) {
+    const cx = W * 0.50;
+    const cy = H * 0.515 + Math.sin(time * 1.4) * H * 0.008;
+    const unit = Math.min(W, H * 1.65) / 1000;
+    const s = unit * 0.92;
+
+    ctx.save();
+    const gold = createGoldGrad(cx - 260 * s, cy - 60 * s, cx + 260 * s, cy + 60 * s);
+    ctx.fillStyle = gold;
+    ctx.strokeStyle = gold;
+    ctx.shadowColor = 'rgba(255, 200, 85, 0.50)';
+    ctx.shadowBlur = 16 * s;
+
+    // 3頭のトナカイ（左から先頭・中央・後尾）
+    const d1x = cx - 205 * s, d1y = cy - 6 * s + Math.sin(time * 2.2) * 3.5 * s;
+    const d2x = cx - 108 * s, d2y = cy - 2 * s + Math.sin(time * 2.2 + 0.9) * 3.5 * s;
+    const d3x = cx - 12 * s,  d3y = cy + 2 * s + Math.sin(time * 2.2 + 1.8) * 3.5 * s;
+
+    drawReindeer(d1x, d1y, s * 0.96, time * 2.2);
+    drawReindeer(d2x, d2y, s * 0.98, time * 2.2 + 0.9);
+    drawReindeer(d3x, d3y, s * 1.00, time * 2.2 + 1.8);
+
+    // サンタ＆ソリ（右側）
+    const sx = cx + 132 * s;
+    const sy = cy + 6 * s;
+    drawSantaSleigh(sx, sy, s * 1.05);
+
+    // 手綱（トナカイの首からサンタの手へ）
+    ctx.lineWidth = Math.max(1.2, 1.8 * s);
+    ctx.beginPath();
+    ctx.moveTo(d1x - 24 * s, d1y - 12 * s);
+    ctx.quadraticCurveTo((d1x + d2x) * 0.5, cy + 8 * s, d2x - 24 * s, d2y - 12 * s);
+    ctx.quadraticCurveTo((d2x + d3x) * 0.5, cy + 10 * s, d3x - 24 * s, d3y - 12 * s);
+    ctx.quadraticCurveTo((d3x + sx) * 0.5, cy + 8 * s, sx - 32 * s, sy - 18 * s);
+    ctx.stroke();
+
+    // ソリ後方（右側）へ流れる星の軌跡
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const tr of trailStars) {
+      tr.t = (tr.t + tr.speed * 0.016) % 1.0;
+      const px = sx + 55 * s + tr.t * (W * 0.18);
+      const py = sy + tr.offsetY * H + Math.sin(tr.t * Math.PI * 2) * H * 0.012;
+      const alpha = Math.sin(tr.t * Math.PI) * 0.92;
+      const rad = tr.r * H * (1.0 - tr.t * 0.45);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ffe9a6';
+      if (tr.kind === 'star5') {
+        drawStar5(px, py, rad, rad * 0.44);
+      } else {
+        drawSpark4(px, py, rad * 1.25);
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawFlakesAndStars(time) {
+    // ゴールドの雪の結晶
+    for (const f of goldFlakes) {
+      const tw = 0.72 + 0.28 * Math.sin(time * f.twSpeed + f.phase);
+      drawSnowflake(f.x * W, f.y * H, f.r * H, f.style, f.rot + time * f.rotSpeed, tw);
+    }
+
+    // 周囲の星・ドット・キラメキ
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const st of starDots) {
+      const tw = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(time * st.speed + st.phase));
+      const px = st.x * W;
+      const py = st.y * H;
+      const rad = st.r * H;
+      ctx.globalAlpha = tw * 0.9;
+      ctx.fillStyle = '#ffe79e';
+      if (st.kind === 'spark4') {
+        drawSpark4(px, py, rad * 1.6);
+        ctx.fill();
+      } else if (st.kind === 'star5') {
+        drawStar5(px, py, rad * 1.15, rad * 0.5);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(px, py, rad * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTitle(time) {
+    ctx.save();
+    const cx = W * 0.5;
+    const baseY = H * 0.675;
+    const mainSize = Math.min(W * 0.056, H * 0.088);
+    const subSize = mainSize * 0.30;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // 共通のゴールド光沢スイープ
+    const sweep = ((time * 0.28) % 2.2) - 0.6;
+    const span = mainSize * 4.8;
+    const grad = ctx.createLinearGradient(cx - span, baseY, cx + span, baseY);
+    grad.addColorStop(0.0, '#d8a23e');
+    grad.addColorStop(Math.max(0, Math.min(1, sweep - 0.14)), '#f4d078');
+    grad.addColorStop(Math.max(0, Math.min(1, sweep)), '#fff8dc');
+    grad.addColorStop(Math.max(0, Math.min(1, sweep + 0.14)), '#e5b352');
+    grad.addColorStop(1.0, '#c9902e');
+
+    ctx.shadowColor = 'rgba(255, 195, 80, 0.45)';
+    ctx.shadowBlur = mainSize * 0.25;
+    ctx.fillStyle = grad;
+
+    // 1行目: MERRY
+    ctx.font = `600 ${mainSize}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText('MERRY', cx, baseY);
+
+    // 2行目: CHRISTMAS
+    ctx.fillText('CHRISTMAS', cx, baseY + mainSize * 1.05);
+
+    // 3行目: AND HAPPY NEW YEAR
+    ctx.font = `500 ${subSize}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText('AND  HAPPY  NEW  YEAR', cx, baseY + mainSize * 1.78);
+
+    // タイトル左右のアクセント十字星
+    const spPulse = 0.6 + 0.4 * Math.sin(time * 2.1);
+    ctx.globalAlpha = spPulse;
+    drawSpark4(cx - mainSize * 2.55, baseY, mainSize * 0.34);
+    ctx.fill();
+    drawSpark4(cx + mainSize * 2.55, baseY, mainSize * 0.28);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function animate(now) {
+    const time = now * 0.001;
+    drawBackground(time);
+    drawFlakesAndStars(time);
+    drawOrnaments(time);
+    drawSantaTeam(time);
+    drawTitle(time);
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  init();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
