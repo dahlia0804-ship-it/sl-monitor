@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Monitor Visual</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050b18;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0;
+let snowflakes = [];
+let bokehs = [];
+let treeLights = [];
+
+const LIGHT_COLORS = [
+  { r: 255, g: 210, b: 110 }, // Warm Gold
+  { r: 255, g: 80,  b: 90  }, // Crimson Red
+  { r: 100, g: 230, b: 160 }, // Emerald Green
+  { r: 130, g: 200, b: 255 }, // Ice Blue
+  { r: 255, g: 245, b: 220 }  // Warm White
+];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  initScene();
+}
+
+function initScene() {
+  // 雪（奥行き3レイヤー相当）
+  snowflakes = [];
+  const snowCount = Math.floor((W * H) / 6500);
+  for (let i = 0; i < snowCount; i++) {
+    const depth = Math.random();
+    snowflakes.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.0 + depth * 3.2,
+      vy: 0.4 + depth * 1.4,
+      vx: (Math.random() - 0.5) * 0.4,
+      swayAmp: 0.3 + depth * 0.8,
+      swaySpd: 0.005 + Math.random() * 0.015,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.25 + depth * 0.65
+    });
+  }
+
+  // 背景のイルミネーション玉ボケ
+  bokehs = [];
+  for (let i = 0; i < 28; i++) {
+    const col = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    bokehs.push({
+      x: Math.random() * W,
+      y: H * (0.25 + Math.random() * 0.65),
+      r: Math.min(W, H) * (0.025 + Math.random() * 0.055),
+      col,
+      phase: Math.random() * Math.PI * 2,
+      spd: 0.008 + Math.random() * 0.015
+    });
+  }
+
+  // 右側のクリスマスツリー装飾ライト
+  treeLights = [];
+  const treeX = W * 0.78;
+  const treeTopY = H * 0.22;
+  const treeBotY = H * 0.88;
+  const treeH = treeBotY - treeTopY;
+  const treeMaxW = Math.min(W * 0.22, treeH * 0.52);
+
+  for (let i = 0; i < 48; i++) {
+    const t = 0.08 + Math.random() * 0.86;
+    const halfW = treeMaxW * t * 0.85;
+    const lx = treeX + (Math.random() * 2 - 1) * halfW;
+    const ly = treeTopY + treeH * t;
+    treeLights.push({
+      x: lx,
+      y: ly,
+      r: 2.5 + Math.random() * 3.0,
+      col: LIGHT_COLORS[i % LIGHT_COLORS.length],
+      phase: Math.random() * Math.PI * 2,
+      spd: 0.02 + Math.random() * 0.03
+    });
+  }
+}
+
+function drawBackground() {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#040a18');
+  grad.addColorStop(0.55, '#0b1936');
+  grad.addColorStop(1, '#152544');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawBokeh(time) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bokehs) {
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * b.spd + b.phase));
+    const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, `rgba(${b.col.r},${b.col.g},${b.col.b},${0.22 * pulse})`);
+    g.addColorStop(0.6, `rgba(${b.col.r},${b.col.g},${b.col.b},${0.08 * pulse})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGround() {
+  const grad = ctx.createLinearGradient(0, H * 0.82, 0, H);
+  grad.addColorStop(0, 'rgba(210, 228, 250, 0.0)');
+  grad.addColorStop(0.4, 'rgba(210, 228, 250, 0.14)');
+  grad.addColorStop(1, 'rgba(230, 240, 255, 0.32)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.88);
+  ctx.quadraticCurveTo(W * 0.3, H * 0.82, W * 0.6, H * 0.87);
+  ctx.quadraticCurveTo(W * 0.85, H * 0.91, W, H * 0.84);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTree(time) {
+  const treeX = W * 0.78;
+  const treeTopY = H * 0.22;
+  const treeBotY = H * 0.88;
+  const treeH = treeBotY - treeTopY;
+  const treeMaxW = Math.min(W * 0.22, treeH * 0.52);
+
+  // シルエット（4段）
+  ctx.fillStyle = '#071a1c';
+  for (let i = 0; i < 4; i++) {
+    const top = treeTopY + treeH * (i * 0.18);
+    const bot = treeTopY + treeH * (0.38 + i * 0.21);
+    const w = treeMaxW * (0.42 + i * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(treeX, top);
+    ctx.lineTo(treeX - w, bot);
+    ctx.lineTo(treeX + w, bot);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // トップスター
+  const starPulse = 0.75 + 0.25 * Math.sin(time * 0.04);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sg = ctx.createRadialGradient(treeX, treeTopY, 0, treeX, treeTopY, 36 * starPulse);
+  sg.addColorStop(0, 'rgba(255, 245, 190, 0.95)');
+  sg.addColorStop(0.35, 'rgba(255, 210, 100, 0.45)');
+  sg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(treeX, treeTopY, 36 * starPulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // オーナメントライト
+  for (const l of treeLights) {
+    const p = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(time * l.spd + l.phase));
+    const lg = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * 4.5);
+    lg.addColorStop(0, `rgba(255,255,255,${0.9 * p})`);
+    lg.addColorStop(0.3, `rgba(${l.col.r},${l.col.g},${l.col.b},${0.65 * p})`);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(l.x, l.y, l.r * 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGarland(time) {
+  // 画面上部の吊り下げイルミネーションコード
+  const sag = H * 0.11;
+  ctx.strokeStyle = 'rgba(20, 30, 50, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.02);
+  ctx.quadraticCurveTo(W * 0.25, H * 0.02 + sag, W * 0.5, H * 0.03);
+  ctx.quadraticCurveTo(W * 0.75, H * 0.02 + sag, W, H * 0.02);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const count = 24;
+  for (let i = 1; i < count; i++) {
+    const t = i / count;
+    let x = W * t;
+    let y;
+    if (t <= 0.5) {
+      const u = t * 2;
+      y = (1 - u) * (1 - u) * (H * 0.02) + 2 * (1 - u) * u * (H * 0.02 + sag) + u * u * (H * 0.03);
+    } else {
+      const u = (t - 0.5) * 2;
+      y = (1 - u) * (1 - u) * (H * 0.03) + 2 * (1 - u) * u * (H * 0.02 + sag) + u * u * (H * 0.02);
+    }
+    const col = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 0.035 + i * 0.7));
+    const g = ctx.createRadialGradient(x, y + 6, 0, x, y + 6, 22 * pulse);
+    g.addColorStop(0, `rgba(255,255,255,${0.95 * pulse})`);
+    g.addColorStop(0.25, `rgba(${col.r},${col.g},${col.b},${0.75 * pulse})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y + 6, 22 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawTitle() {
+  ctx.save();
+  const fontSize = Math.max(24, Math.min(W * 0.052, 68));
+  ctx.font = `300 ${fontSize}px Georgia, "Times New Roman", serif`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 236, 195, 0.9)';
+  ctx.shadowColor = 'rgba(255, 200, 100, 0.55)';
+  ctx.shadowBlur = 18;
+  ctx.fillText('Merry Christmas', W * 0.08, H * 0.52);
+
+  const subSize = Math.max(12, fontSize * 0.28);
+  ctx.font = `400 ${subSize}px "Segoe UI", sans-serif`;
+  ctx.fillStyle = 'rgba(210, 228, 250, 0.72)';
+  ctx.shadowBlur = 8;
+  ctx.fillText('WINTER SEASONAL LOUNGE VISUAL', W * 0.082, H * 0.52 + subSize * 1.9);
+  ctx.restore();
+}
+
+function drawSnow(time) {
+  ctx.fillStyle = '#ffffff';
+  for (const s of snowflakes) {
+    s.y += s.vy;
+    s.x += s.vx + Math.sin(time * s.swaySpd + s.phase) * s.swayAmp;
+
+    if (s.y > H + 10) {
+      s.y = -10;
+      s.x = Math.random() * W;
+    }
+    if (s.x > W + 10) s.x = -10;
+    if (s.x < -10) s.x = W + 10;
+
+    ctx.globalAlpha = s.alpha;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+let frame = 0;
+function loop() {
+  frame++;
+  drawBackground();
+  drawBokeh(frame);
+  drawGround();
+  drawTree(frame);
+  drawGarland(frame);
+  drawTitle();
+  drawSnow(frame);
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', resize);
+resize();
+loop();
+</script>
+</body>
+</html>

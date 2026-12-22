@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor Equalizer Visual</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #04060c;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  #controls {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+  .btn {
+    background: rgba(15, 20, 35, 0.72);
+    color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 6px 14px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    border-radius: 4px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  .btn.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.75);
+  }
+</style>
+</head>
+<body>
+<div id="controls">
+  <button class="btn active" data-mode="club">CLUB</button>
+  <button class="btn" data-mode="rnb">R&amp;B</button>
+  <button class="btn" data-mode="jazz">JAZZ</button>
+</div>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const controls = document.getElementById('controls');
+const buttons = document.querySelectorAll('.btn');
+
+const MODES = {
+  club: {
+    label: 'CLUB // SPECTRUM ANALYZER',
+    sub: '128 BPM DYNAMIC BEAT',
+    bars: 48,
+    bgTop: '#040510',
+    bgBot: '#10061f',
+    glow: 'rgba(0, 220, 255, 0.18)',
+    gradStops: [
+      [0.0, '#00f2fe'],
+      [0.45, '#4facfe'],
+      [0.78, '#b721ff'],
+      [1.0, '#ff2a85']
+    ],
+    peakColor: '#ffffff',
+    attack: 0.42,
+    decay: 0.065,
+    peakDrop: 0.008,
+    bpm: 128,
+    energy: 1.0,
+    segmented: true
+  },
+  rnb: {
+    label: 'R&B // SMOOTH GROOVE',
+    sub: '92 BPM DEEP LOUNGE',
+    bars: 40,
+    bgTop: '#0b0412',
+    bgBot: '#210a24',
+    glow: 'rgba(255, 95, 162, 0.16)',
+    gradStops: [
+      [0.0, '#5f2c82'],
+      [0.45, '#c850c0'],
+      [0.8, '#ff758c'],
+      [1.0, '#ffcc70']
+    ],
+    peakColor: '#ffe6b8',
+    attack: 0.24,
+    decay: 0.038,
+    peakDrop: 0.0045,
+    bpm: 92,
+    energy: 0.82,
+    segmented: true
+  },
+  jazz: {
+    label: 'JAZZ // WARM ANALOG',
+    sub: 'AMBIENT BAR SESSION',
+    bars: 36,
+    bgTop: '#0c0805',
+    bgBot: '#1d140c',
+    glow: 'rgba(255, 185, 80, 0.14)',
+    gradStops: [
+      [0.0, '#6e3f19'],
+      [0.45, '#c97b2b'],
+      [0.8, '#f0b857'],
+      [1.0, '#fff0c2']
+    ],
+    peakColor: '#ffefc7',
+    attack: 0.14,
+    decay: 0.022,
+    peakDrop: 0.003,
+    bpm: 74,
+    energy: 0.68,
+    segmented: false
+  }
+};
+
+// URLパラメータ判定（SL本番用: ?mode=club / ?mode=rnb / ?mode=jazz でボタン非表示）
+const params = new URLSearchParams(window.location.search);
+let currentMode = params.get('mode');
+if (currentMode && MODES[currentMode]) {
+  controls.style.display = 'none';
+} else {
+  currentMode = 'club';
+}
+
+let W = 0, H = 0;
+let values = [];
+let peaks = [];
+let phases = [];
+let startTime = performance.now();
+
+function setMode(mode) {
+  if (!MODES[mode]) return;
+  currentMode = mode;
+  buttons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  initBars();
+}
+
+buttons.forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === '1') setMode('club');
+  if (e.key === '2') setMode('rnb');
+  if (e.key === '3') setMode('jazz');
+});
+
+function initBars() {
+  const n = MODES[currentMode].bars;
+  values = new Array(n).fill(0.05);
+  peaks = new Array(n).fill(0.05);
+  phases = Array.from({ length: n }, () => Math.random() * Math.PI * 2);
+}
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+
+function updateSpectrum(tSec) {
+  const cfg = MODES[currentMode];
+  const n = cfg.bars;
+  const beatPhase = (tSec * (cfg.bpm / 60)) % 1.0;
+  const kick = Math.pow(Math.max(0, 1.0 - beatPhase * 3.2), 2.2);
+  const snarePhase = ((tSec * (cfg.bpm / 60)) + 0.5) % 1.0;
+  const snare = Math.pow(Math.max(0, 1.0 - snarePhase * 4.5), 2.5);
+
+  for (let i = 0; i < n; i++) {
+    const norm = i / (n - 1); // 0:低音 〜 1:高音
+    let target = 0.06;
+
+    if (currentMode === 'club') {
+      const bass = Math.exp(-norm * 5.0) * kick * 0.85;
+      const mid = Math.exp(-Math.pow((norm - 0.42) * 3.5, 2)) * (0.35 + 0.45 * snare);
+      const high = Math.pow(norm, 1.6) * (0.2 + 0.45 * Math.abs(Math.sin(tSec * 9.5 + phases[i])));
+      const wave = 0.16 * (0.5 + 0.5 * Math.sin(tSec * 6.0 + i * 0.45 + phases[i]));
+      const rand = Math.random() * 0.18;
+      target = (bass + mid + high + wave + rand) * cfg.energy;
+    } else if (currentMode === 'rnb') {
+      const bass = Math.exp(-norm * 4.2) * (0.35 + 0.55 * kick);
+      const groove = 0.38 * (0.5 + 0.5 * Math.sin(tSec * 3.2 - norm * 5.0));
+      const vocal = Math.exp(-Math.pow((norm - 0.48) * 3.2, 2)) * (0.25 + 0.35 * Math.sin(tSec * 2.1 + phases[i]) * 0.5 + 0.25);
+      const shimmer = norm * 0.22 * (0.5 + 0.5 * Math.sin(tSec * 4.5 + i * 0.6));
+      target = (bass * 0.75 + groove * 0.65 + vocal + shimmer + Math.random() * 0.06) * cfg.energy;
+    } else {
+      // Jazz: ゆったりとしたウッドベース＋ピアノ/サックスの揺らぎ
+      const upright = Math.exp(-norm * 4.5) * (0.25 + 0.35 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + phases[i] * 0.3)));
+      const horn = Math.exp(-Math.pow((norm - 0.5) * 2.6, 2)) * (0.28 + 0.35 * (0.5 + 0.5 * Math.sin(tSec * 1.6 + i * 0.35)));
+      const cymbal = Math.pow(norm, 2.0) * (0.12 + 0.22 * (0.5 + 0.5 * Math.sin(tSec * 5.2 + phases[i])));
+      target = (upright + horn + cymbal + Math.random() * 0.04) * cfg.energy;
+    }
+
+    target = Math.max(0.03, Math.min(0.98, target));
+
+    if (target > values[i]) {
+      values[i] += (target - values[i]) * cfg.attack;
+    } else {
+      values[i] = Math.max(target, values[i] - cfg.decay);
+    }
+
+    if (values[i] > peaks[i]) {
+      peaks[i] = values[i];
+    } else {
+      peaks[i] = Math.max(values[i], peaks[i] - cfg.peakDrop);
+    }
+  }
+}
+
+function draw(tSec) {
+  const cfg = MODES[currentMode];
+  const n = cfg.bars;
+
+  // 背景グラデーション
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, cfg.bgTop);
+  bg.addColorStop(1, cfg.bgBot);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 中央のアンビエント発光
+  const avgEnergy = values.reduce((a, b) => a + b, 0) / n;
+  const rg = ctx.createRadialGradient(W * 0.5, H * 0.68, 10, W * 0.5, H * 0.68, Math.max(W, H) * 0.55);
+  rg.addColorStop(0, cfg.glow);
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.globalAlpha = 0.5 + avgEnergy * 0.9;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1.0;
+
+  // 描画エリア計算（下部に反射エリアを確保）
+  const padX = W * 0.06;
+  const topY = H * 0.18;
+  const baseY = H * 0.74;
+  const maxBarH = baseY - topY;
+  const areaW = W - padX * 2;
+  const step = areaW / n;
+  const barW = Math.max(4, step * 0.68);
+
+  // 背景グリッド目盛り
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 5; g++) {
+    const gy = topY + (maxBarH * g) / 5;
+    ctx.beginPath();
+    ctx.moveTo(padX, gy);
+    ctx.lineTo(W - padX, gy);
+    ctx.stroke();
+  }
+
+  // バー用グラデーション
+  const barGrad = ctx.createLinearGradient(0, baseY, 0, topY);
+  for (const [stop, color] of cfg.gradStops) {
+    barGrad.addColorStop(stop, color);
+  }
+
+  // バー描画（本体＋床面反射）
+  const segH = Math.max(5, Math.floor(maxBarH / 26));
+  const segGap = 2;
+
+  for (let i = 0; i < n; i++) {
+    const x = padX + i * step + (step - barW) * 0.5;
+    const h = values[i] * maxBarH;
+    const y = baseY - h;
+
+    ctx.fillStyle = barGrad;
+    if (cfg.segmented) {
+      for (let sy = baseY - segH; sy >= y; sy -= (segH + segGap)) {
+        ctx.fillRect(x, sy, barW, segH);
+      }
+    } else {
+      ctx.fillRect(x, y, barW, h);
+    }
+
+    // ピークホールド点
+    const py = baseY - peaks[i] * maxBarH;
+    ctx.fillStyle = cfg.peakColor;
+    ctx.fillRect(x, py - 3, barW, 3);
+
+    // 床面リフレクション（鏡面反射）
+    const refH = h * 0.28;
+    const refGrad = ctx.createLinearGradient(0, baseY + 4, 0, baseY + 4 + refH);
+    refGrad.addColorStop(0, cfg.gradStops[0][1]);
+    refGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = 0.26;
+    ctx.fillStyle = refGrad;
+    ctx.fillRect(x, baseY + 4, barW, refH);
+    ctx.restore();
+  }
+
+  // ベースライン
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(padX, baseY + 1);
+  ctx.lineTo(W - padX, baseY + 1);
+  ctx.stroke();
+
+  // ヘッダーラベル
+  ctx.save();
+  const titleSize = Math.max(13, Math.min(W * 0.018, 22));
+  ctx.font = `600 ${titleSize}px "Segoe UI", sans-serif`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillText(cfg.label, padX, H * 0.095);
+
+  ctx.font = `400 ${Math.max(10, titleSize * 0.65)}px "Segoe UI", sans-serif`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fillText(cfg.sub, padX, H * 0.095 + titleSize * 1.15);
+  ctx.restore();
+}
+
+function loop(now) {
+  const tSec = (now - startTime) * 0.001;
+  updateSpectrum(tSec);
+  draw(tSec);
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', resize);
+resize();
+initBars();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
